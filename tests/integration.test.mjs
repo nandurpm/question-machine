@@ -108,3 +108,20 @@ test('Evaluator handles multi-choice, numerical, ordering, and matching', () => 
   assert.equal(deterministicEvaluate(get('ohms-law'), '3').result, 'correct');
   assert.equal(deterministicEvaluate(get('matching-units'), { Voltage: 'Volt', Current: 'Ampere', Power: 'Watt', Frequency: 'Hertz' }).result, 'correct');
 });
+
+test('synthetic exam counts partially completed structured mappings as attempted, not wholly unanswered', () => {
+  const q = { questionType: 'matching', correctAnswer: { A: 'One', B: 'Two' }, questionId: 'fictional', prompt: 'Match fictional labels.' };
+  const db = { getQuestion: id => id === 'fictional' ? q : null };
+  const report = evaluateExam(db, {
+    examId: 'synthetic-only',
+    questionIds: ['fictional'],
+    answers: { fictional: { A: 'One', B: '' } }
+  });
+  assert.equal(report.attemptedCount, 1);
+  assert.equal(report.unansweredCount, 0);
+  assert.equal(report.partialCount, 1);
+  assert.equal(report.overallPercentage, 50);
+  const blank = evaluateExam(db, { questionIds: ['fictional'], answers: null });
+  assert.equal(blank.unansweredCount, 1);
+  assert.equal(blank.overallPercentage, 0);
+});
